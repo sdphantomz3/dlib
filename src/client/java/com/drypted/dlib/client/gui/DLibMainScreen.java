@@ -1,10 +1,13 @@
 package com.drypted.dlib.client.gui;
 
 import com.drypted.dlib.client.config.ConfigManager;
+import com.drypted.dlib.client.util.ClientCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if >=1.21.9 {
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -12,14 +15,14 @@ public class DLibMainScreen extends Screen {
     private final Screen parentScreen;
     private ModListWidget modListWidget;
     private ConfigListWidget configListWidget;
-    private final String initialModId; 
+    private final String initialModId;
 
     public DLibMainScreen(Screen parentScreen, String initialModId) {
         super(Component.literal("EasyConfig Config Manager"));
         this.parentScreen = parentScreen;
         this.initialModId = initialModId;
     }
-    
+
     public DLibMainScreen(Screen parentScreen) {
         this(parentScreen, null);   // no initial mod preselected
     }
@@ -43,7 +46,7 @@ public class DLibMainScreen extends Screen {
             this.modListWidget = new ModListWidget(this, 0, 0, leftPanelWidth, this.height);
         } else {
             this.modListWidget.setWidth(leftPanelWidth);
-            this.modListWidget.setHeight(this.height);
+            ClientCompat.setWidgetHeight(this.modListWidget, this.height);
         }
         this.addRenderableWidget(this.modListWidget);
 
@@ -51,20 +54,19 @@ public class DLibMainScreen extends Screen {
             this.configListWidget = new ConfigListWidget(leftPanelWidth, 0, this.width - leftPanelWidth, this.height);
         } else {
             this.configListWidget.setWidth(this.width - leftPanelWidth);
-            this.configListWidget.setHeight(this.height);
+            ClientCompat.setWidgetHeight(this.configListWidget, this.height);
             this.configListWidget.setX(leftPanelWidth);
             this.configListWidget.setY(0);
         }
         this.addRenderableWidget(this.configListWidget);
 
         if (previousMod != null) {
-            // Only rebuild rows if needed — setMod on the same instance preserves category state
             this.configListWidget.refreshForSameMod();
         } else if (initialModId != null && !initialModId.isEmpty()) {
             setSelectedMod(initialModId);
         }
     }
-    
+
     public static Screen openConfigScreen(Screen parent, String modId) {
         return new DLibMainScreen(parent, modId);
     }
@@ -78,19 +80,16 @@ public class DLibMainScreen extends Screen {
         }
     }
 
-    /** Called by ModListWidget action bar — save current mod config and close */
     public void onSave() {
         if (this.configListWidget != null) this.configListWidget.saveCurrentMod();
         this.onClose();
     }
 
-    /** Called by ModListWidget action bar — discard unsaved changes and close */
     public void onDiscard() {
         if (this.configListWidget != null) this.configListWidget.discardCurrentModChanges();
         this.onClose();
     }
 
-    /** Called by ModListWidget action bar — reset to factory defaults and auto-save */
     public void onResetDefaults() {
         if (this.configListWidget != null) {
             this.configListWidget.resetCurrentModDefaults();
@@ -98,7 +97,6 @@ public class DLibMainScreen extends Screen {
         }
     }
 
-    /** Whether a mod is currently selected (used to show/hide action bar) */
     public boolean hasModSelected() {
         return this.configListWidget != null && this.configListWidget.getCurrentMod() != null;
     }
@@ -106,26 +104,36 @@ public class DLibMainScreen extends Screen {
     @Override
     //? if >=26.4 {
     public void extractRenderState(GuiGraphicsExtractor graphics) {
-    //?} else {
-    /*public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-    *///?}
-        //? if >=26.4 {
         super.extractRenderState(graphics);
-        //?} else {
-        /*super.extractRenderState(graphics, mouseX, mouseY, delta);
-        *///?}
+    //?} else if >=26.1 {
+    /*public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    *///?} else {
+    /*public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.render(graphics, mouseX, mouseY, delta);
+    *///?}
         int leftPanelWidth = 140;
         // Vertical divider between the two panels
         graphics.fill(leftPanelWidth, 0, leftPanelWidth + 1, this.height, 0xFF555555);
     }
 
+    //? if >=1.20.2 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (this.modListWidget != null && this.modListWidget.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) return true;
         if (this.configListWidget != null && this.configListWidget.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) return true;
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
+    //?} else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+        if (this.modListWidget != null && this.modListWidget.mouseScrolled(mouseX, mouseY, 0.0, scrollY)) return true;
+        if (this.configListWidget != null && this.configListWidget.mouseScrolled(mouseX, mouseY, 0.0, scrollY)) return true;
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
+    }
+    *///?}
 
+    //? if >=1.21.9 {
     @Override
     public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
         if (this.modListWidget != null && this.modListWidget.mouseClicked(event, doubleClick)) return true;
@@ -149,9 +157,34 @@ public class DLibMainScreen extends Screen {
     public boolean charTyped(final CharacterEvent event) {
         return this.configListWidget != null && this.configListWidget.charTyped(event) || super.charTyped(event);
     }
+    //?} else {
+    /*@Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (this.modListWidget != null && this.modListWidget.mouseClicked(mouseX, mouseY, button)) return true;
+        if (this.configListWidget != null && this.configListWidget.mouseClicked(mouseX, mouseY, button)) return true;
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 256) {
+            if (this.configListWidget != null && this.configListWidget.getCurrentMod() != null) {
+                this.configListWidget.discardCurrentModChanges();
+            }
+            this.onClose();
+            return true;
+        }
+        return this.configListWidget != null && this.configListWidget.keyPressed(keyCode, scanCode, modifiers) || super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char chr, int modifiers) {
+        return this.configListWidget != null && this.configListWidget.charTyped(chr, modifiers) || super.charTyped(chr, modifiers);
+    }
+    *///?}
 
     @Override
     public void onClose() {
-        if (this.minecraft != null) this.minecraft.gui.setScreen(this.parentScreen);
+        if (this.minecraft != null) ClientCompat.setScreen(this.parentScreen);
     }
 }

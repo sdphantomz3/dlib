@@ -8,19 +8,15 @@
 
 
 ## **Minecraft Compatibility**
-- 26.4.1 (Fabric)
-- 26.4 (Fabric)
-- 26.3 (Fabric)
-- 26.2 (Fabric)
-- 1.21.11 (Fabric)
-- 1.21.1 (Fabric)
+- 1.20 – 26.4.1 (Fabric, all stable releases in between)
 
 
 ## **Building**
 All supported Minecraft versions are built from this single branch using
 [Stonecutter](https://stonecutter.kikugie.dev/). Run `./gradlew build` to build every
 version, or target one with `./gradlew :26.4.1:build`. Each jar is written to
-`versions/<minecraft-version>/build/libs/`.
+`versions/<minecraft-version>/build/libs/`. Version-specific API differences are isolated
+in the `ClientCompat`/`RenderUtil` helpers and Stonecutter conditional blocks.
 
 
 ## **Usage**

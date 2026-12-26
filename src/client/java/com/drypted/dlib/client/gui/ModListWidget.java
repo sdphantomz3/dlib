@@ -7,7 +7,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+//? if >=1.21.9 {
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -67,17 +69,17 @@ public class ModListWidget extends AbstractWidget {
         saveButton = Button.builder(
                 Component.literal(""),
                 btn -> parent.onSave()
-        ).bounds(0, 0, 0, 0).build();
+        ).bounds(0, 0, 0, BTN_H).build();
 
         resetButton = Button.builder(
                 Component.literal(""),
                 btn -> parent.onResetDefaults()
-        ).bounds(0, 0, 0, 0).build();
+        ).bounds(0, 0, 0, BTN_H).build();
 
         discardButton = Button.builder(
                 Component.literal(""),
                 btn -> parent.onDiscard()
-        ).bounds(0, 0, 0, 0).build();
+        ).bounds(0, 0, 0, BTN_H).build();
     }
 
     // ── Geometry helpers ─────────────────────────────────────────────────────
@@ -121,20 +123,25 @@ public class ModListWidget extends AbstractWidget {
 
     // ── Render ───────────────────────────────────────────────────────────────
 
-    @Override
     //? if >=26.4 {
+    @Override
     public void extractWidgetRenderState(GuiGraphicsExtractor g) {
-    //?} else {
-    /*public void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-    *///?}
-        //? if >=26.4 {
-        int mx = g.mouseX();
-        int my = g.mouseY();
-        float pt = g.partialTicks();
-        //?}
+        drawModList(g, g.mouseX(), g.mouseY());
+        drawActionBar(g, g.mouseX(), g.mouseY(), g.partialTicks());
+    }
+    //?} else if >=26.1 {
+    /*@Override
+    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
         drawModList(g, mx, my);
         drawActionBar(g, mx, my, pt);
     }
+    *///?} else {
+    /*@Override
+    public void renderWidget(GuiGraphicsExtractor g, int mx, int my, float pt) {
+        drawModList(g, mx, my);
+        drawActionBar(g, mx, my, pt);
+    }
+    *///?}
 
     private void drawModList(GuiGraphicsExtractor g, int mx, int my) {
         int viewTop    = this.getY() + 15;
@@ -187,9 +194,8 @@ public class ModListWidget extends AbstractWidget {
         saveButton.setX(x1);
         saveButton.setY(bY);
         saveButton.setWidth(bW);
-        saveButton.setHeight(BTN_H);
         saveButton.active = active;
-        renderWidget(g, saveButton, mx, my, pt);
+        drawChildWidget(g, saveButton, mx, my, pt);
         // Draw icon on top
         drawIconSave(g, x1 + bW / 2, bY + BTN_H / 2, active ? ICO_SAVE : ICO_DIS);
 
@@ -198,9 +204,8 @@ public class ModListWidget extends AbstractWidget {
         resetButton.setX(x2);
         resetButton.setY(bY);
         resetButton.setWidth(bW);
-        resetButton.setHeight(BTN_H);
         resetButton.active = active;
-        renderWidget(g, resetButton, mx, my, pt);
+        drawChildWidget(g, resetButton, mx, my, pt);
         drawIconReset(g, x2 + bW / 2, bY + BTN_H / 2, active ? ICO_RESET : ICO_DIS);
 
         // ── Discard button ──
@@ -208,17 +213,18 @@ public class ModListWidget extends AbstractWidget {
         discardButton.setX(x3);
         discardButton.setY(bY);
         discardButton.setWidth(bW);
-        discardButton.setHeight(BTN_H);
         discardButton.active = active;
-        renderWidget(g, discardButton, mx, my, pt);
+        drawChildWidget(g, discardButton, mx, my, pt);
         drawIconDiscard(g, x3 + bW / 2, bY + BTN_H / 2, active ? ICO_DISCARD : ICO_DIS);
     }
 
-    private static void renderWidget(GuiGraphicsExtractor g, AbstractWidget widget, int mx, int my, float pt) {
+    private static void drawChildWidget(GuiGraphicsExtractor g, AbstractWidget widget, int mx, int my, float pt) {
         //? if >=26.4 {
         widget.extractRenderState(g);
-        //?} else {
+        //?} else if >=26.1 {
         /*widget.extractRenderState(g, mx, my, pt);
+        *///?} else {
+        /*widget.render(g, mx, my, pt);
         *///?}
     }
 
@@ -272,15 +278,35 @@ public class ModListWidget extends AbstractWidget {
 
     // ── Input ────────────────────────────────────────────────────────────────
 
+    //? if >=1.21.9 {
     @Override
     public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
-        double mx = event.x(), my = event.y();
+        if (clickWidget(saveButton, event, doubleClick)) return true;
+        if (clickWidget(resetButton, event, doubleClick)) return true;
+        if (clickWidget(discardButton, event, doubleClick)) return true;
+        return handleMouseClicked(event.x(), event.y());
+    }
+    //?} else {
+    /*@Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (clickWidget(saveButton, mouseX, mouseY, button)) return true;
+        if (clickWidget(resetButton, mouseX, mouseY, button)) return true;
+        if (clickWidget(discardButton, mouseX, mouseY, button)) return true;
+        return handleMouseClicked(mouseX, mouseY);
+    }
+    *///?}
 
-        // Let the buttons handle clicks first
-        if (saveButton.mouseClicked(event, doubleClick)) return true;
-        if (resetButton.mouseClicked(event, doubleClick)) return true;
-        if (discardButton.mouseClicked(event, doubleClick)) return true;
+    //? if >=1.21.9 {
+    private static boolean clickWidget(AbstractWidget widget, MouseButtonEvent event, boolean doubleClick) {
+        return widget.mouseClicked(event, doubleClick);
+    }
+    //?} else {
+    /*private static boolean clickWidget(AbstractWidget widget, double mouseX, double mouseY, int button) {
+        return widget.mouseClicked(mouseX, mouseY, button);
+    }
+    *///?}
 
+    private boolean handleMouseClicked(double mx, double my) {
         // Scrollbar click
         int viewTop    = this.getY() + 15;
         int viewBottom = listBottom();
@@ -304,7 +330,7 @@ public class ModListWidget extends AbstractWidget {
                     && my >= rowTopY && my < rowTopY + rowHeight) {
                 this.playDownSound(Minecraft.getInstance().getSoundManager());
                 this.activeSelectedMod = mods.get(i);
-                this.parent.setSelectedMod(mods.get(i)); 
+                this.parent.setSelectedMod(mods.get(i));
                 return true;
             }
         }

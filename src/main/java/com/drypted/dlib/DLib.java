@@ -24,6 +24,10 @@ public class DLib implements ModInitializer {
 	}
 
 	public static Identifier id(String path) {
+		//? if <1.21 {
+		/*return new ResourceLocation(MOD_ID, path);
+		*///?} else {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+		//?}
 	}
 }

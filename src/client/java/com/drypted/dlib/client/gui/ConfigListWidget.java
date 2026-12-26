@@ -1,18 +1,20 @@
 package com.drypted.dlib.client.gui;
 
 import com.drypted.dlib.client.config.ConfigManager;
+import com.drypted.dlib.client.util.ClientCompat;
 import com.drypted.dlib.client.util.RenderUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if >=1.21.9 {
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -224,8 +226,8 @@ public class ConfigListWidget extends AbstractWidget {
                 inputWidget = Button.builder(
                         Component.literal(computeItemSelectLabel(option, isMulti)),
                         (b) -> {
-                            Minecraft.getInstance().gui.setScreen(new ItemSelectPopup(
-                                    Minecraft.getInstance().gui.screen(), option, isMulti, itemIds,
+                            ClientCompat.setScreen(new ItemSelectPopup(
+                                    ClientCompat.currentScreen(), option, isMulti, itemIds,
                                     () -> b.setMessage(Component.literal(computeItemSelectLabel(option, isMulti)))
                             ));
                         })
@@ -339,8 +341,8 @@ public class ConfigListWidget extends AbstractWidget {
                         inputWidget = Button.builder(
                                 Component.literal(computeItemSelectLabel(option, isMulti)),
                                 (b) -> {
-                                    Minecraft.getInstance().gui.setScreen(new ItemSelectPopup(
-                                            Minecraft.getInstance().gui.screen(), option, isMulti, itemIds,
+                                    ClientCompat.setScreen(new ItemSelectPopup(
+                                            ClientCompat.currentScreen(), option, isMulti, itemIds,
                                             () -> b.setMessage(Component.literal(computeItemSelectLabel(option, isMulti)))
                                     ));
                                 })
@@ -426,12 +428,19 @@ public class ConfigListWidget extends AbstractWidget {
     @Override
     //? if >=26.4 {
     public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
-        int mouseX = graphics.mouseX();
-        int mouseY = graphics.mouseY();
-        float partialTick = graphics.partialTicks();
-    //?} else {
+        extractWidget(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
+    }
+    //?} else if >=26.1 {
     /*public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        extractWidget(graphics, mouseX, mouseY, partialTick);
+    }
+    *///?} else {
+    /*public void renderWidget(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        extractWidget(graphics, mouseX, mouseY, partialTick);
+    }
     *///?}
+
+    private void extractWidget(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         if (this.currentMod == null) {
             RenderUtil.drawScaledText(graphics, "Select a mod from the left sidebar.",
@@ -537,11 +546,7 @@ public class ConfigListWidget extends AbstractWidget {
                 // Draw the input widget
                 if (row.widget != null) {
                     row.widget.setY(rowScreenY + (row.height - row.widget.getHeight()) / 2);
-                    //? if >=26.4 {
-                    row.widget.extractRenderState(graphics);
-                    //?} else {
-                    /*row.widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
-                    *///?}
+                    drawChildWidget(graphics, row.widget, mouseX, mouseY, partialTick);
                 }
             }
         }
@@ -652,7 +657,7 @@ public class ConfigListWidget extends AbstractWidget {
     private void drawToast(GuiGraphicsExtractor g) {
         if (!toastActive) return;
 
-        long now     = Util.getMillis();
+        long now     = System.currentTimeMillis();
         long elapsed = now - toastStartMs;
         long total   = TOAST_SLIDE_MS * 2 + TOAST_HOLD_MS;
 
@@ -697,15 +702,71 @@ public class ConfigListWidget extends AbstractWidget {
                 toastX + TOAST_PAD_X + 2, textY, 0xFFEEEEEE, 1.0f, true);
     }
 
+    private static void drawChildWidget(GuiGraphicsExtractor g, AbstractWidget widget, int mx, int my, float pt) {
+        //? if >=26.4 {
+        widget.extractRenderState(g);
+        //?} else if >=26.1 {
+        /*widget.extractRenderState(g, mx, my, pt);
+        *///?} else {
+        /*widget.render(g, mx, my, pt);
+        *///?}
+    }
+
     private static float easeOut(float t) { return 1f - (1f - t) * (1f - t); }
     private static float easeIn(float t)  { return t * t; }
 
     // ── Input ────────────────────────────────────────────────────────────────
 
+    //? if >=1.21.9 {
     @Override
     public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+        return handleMouseClicked(event.x(), event.y(), event.button(), event, doubleClick);
+    }
+
+    public boolean keyPressed(final KeyEvent event) {
+        for (ConfigRow r : configRows) {
+            if (r.widget instanceof EditBox && r.widget.isFocused()) {
+                return r.widget.keyPressed(event);
+            }
+        }
+        return false;
+    }
+
+    public boolean charTyped(final CharacterEvent event) {
+        for (ConfigRow r : configRows) {
+            if (r.widget instanceof EditBox && r.widget.isFocused()) {
+                return r.widget.charTyped(event);
+            }
+        }
+        return false;
+    }
+    //?} else {
+    /*@Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        return handleMouseClicked(mouseX, mouseY, button, null, false);
+    }
+
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        for (ConfigRow r : configRows) {
+            if (r.widget instanceof EditBox && r.widget.isFocused()) {
+                return r.widget.keyPressed(keyCode, scanCode, modifiers);
+            }
+        }
+        return false;
+    }
+
+    public boolean charTyped(char chr, int modifiers) {
+        for (ConfigRow r : configRows) {
+            if (r.widget instanceof EditBox && r.widget.isFocused()) {
+                return r.widget.charTyped(chr, modifiers);
+            }
+        }
+        return false;
+    }
+    *///?}
+
+    private boolean handleMouseClicked(double mx, double my, int button, Object event, boolean doubleClick) {
         if (this.currentMod == null) return false;
-        double mx = event.x(), my = event.y();
         int viewTop    = this.getY() + 45;
         int viewBottom = this.height - 15;
         int viewHeight = viewBottom - viewTop;
@@ -735,7 +796,7 @@ public class ConfigListWidget extends AbstractWidget {
             if (row.isCategory || row.widget == null) continue;
             int rowScreenY = viewTop + row.relativeY - (int) scrollAmount;
             if (rowScreenY + row.height < viewTop || rowScreenY > viewBottom) continue;
-            if (row.widget.mouseClicked(event, doubleClick)) {
+            if (clickChildWidget(row.widget, mx, my, button, event, doubleClick)) {
                 if (row.widget instanceof EditBox) {
                     for (ConfigRow r : configRows) {
                         if (r.widget instanceof EditBox) {
@@ -749,23 +810,15 @@ public class ConfigListWidget extends AbstractWidget {
         return false;
     }
 
-    public boolean keyPressed(final KeyEvent event) {
-        for (ConfigRow r : configRows) {
-            if (r.widget instanceof EditBox && r.widget.isFocused()) {
-                return r.widget.keyPressed(event);
-            }
-        }
-        return false;
+    //? if >=1.21.9 {
+    private static boolean clickChildWidget(AbstractWidget widget, double mx, double my, int button, Object event, boolean doubleClick) {
+        return widget.mouseClicked((MouseButtonEvent) event, doubleClick);
     }
-
-    public boolean charTyped(final CharacterEvent event) {
-        for (ConfigRow r : configRows) {
-            if (r.widget instanceof EditBox && r.widget.isFocused()) {
-                return r.widget.charTyped(event);
-            }
-        }
-        return false;
+    //?} else {
+    /*private static boolean clickChildWidget(AbstractWidget widget, double mx, double my, int button, Object event, boolean doubleClick) {
+        return widget.mouseClicked(mx, my, button);
     }
+    *///?}
 
     // ── Actions ──────────────────────────────────────────────────────────────
 
@@ -795,7 +848,7 @@ public class ConfigListWidget extends AbstractWidget {
     private void triggerFeedback(String message, int color) {
         this.toastMessage  = message;
         this.toastColor    = color;
-        this.toastStartMs  = Util.getMillis();
+        this.toastStartMs  = System.currentTimeMillis();
         this.toastActive   = true;
     }
 

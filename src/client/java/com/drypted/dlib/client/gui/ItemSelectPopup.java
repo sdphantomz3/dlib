@@ -1,6 +1,7 @@
 package com.drypted.dlib.client.gui;
 
 import com.drypted.dlib.client.config.ConfigManager;
+import com.drypted.dlib.client.util.ClientCompat;
 import com.drypted.dlib.client.util.RenderUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -250,11 +251,15 @@ public class ItemSelectPopup extends Screen {
             int colonIdx = itemId.indexOf(':');
             Identifier id;
             if (colonIdx >= 0) {
-                id = Identifier.fromNamespaceAndPath(itemId.substring(0, colonIdx), itemId.substring(colonIdx + 1));
+                id = ClientCompat.id(itemId.substring(0, colonIdx), itemId.substring(colonIdx + 1));
             } else {
-                id = Identifier.fromNamespaceAndPath("minecraft", itemId);
+                id = ClientCompat.id("minecraft", itemId);
             }
+            //? if >=1.21.2 {
             Item item = BuiltInRegistries.ITEM.get(id).map(Holder.Reference::value).orElse(null);
+            //?} else {
+            /*Item item = BuiltInRegistries.ITEM.get(id);
+            *///?}
             if (item != null && item != Items.AIR) {
                 return new ItemStack(item);
             }
@@ -266,26 +271,30 @@ public class ItemSelectPopup extends Screen {
     @Override
     //? if >=26.4 {
     public void extractRenderState(GuiGraphicsExtractor graphics) {
-        int mouseX = graphics.mouseX();
-        int mouseY = graphics.mouseY();
-    //?} else {
+        drawPopupBase(graphics, graphics.mouseX(), graphics.mouseY());
+        super.extractRenderState(graphics);
+        drawIconOverlays(graphics);
+    }
+    //?} else if >=26.1 {
     /*public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        drawPopupBase(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        drawIconOverlays(graphics);
+    }
+    *///?} else {
+    /*public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        drawPopupBase(graphics, mouseX, mouseY);
+        super.render(graphics, mouseX, mouseY, delta);
+        drawIconOverlays(graphics);
+    }
     *///?}
+
+    private void drawPopupBase(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         // 1. Draw backdrop and panel FIRST (behind everything)
         drawBackdropAndPanel(graphics);
 
         // 2. Draw custom grid content
         drawGridContent(graphics, mouseX, mouseY);
-
-        // 3. Draw the widgets (buttons, search field) ON TOP
-        //? if >=26.4 {
-        super.extractRenderState(graphics);
-        //?} else {
-        /*super.extractRenderState(graphics, mouseX, mouseY, delta);
-        *///?}
-
-        // 4. Draw icon overlays on top of buttons
-        drawIconOverlays(graphics);
     }
 
     private void drawBackdropAndPanel(GuiGraphicsExtractor graphics) {
@@ -396,7 +405,7 @@ public class ItemSelectPopup extends Screen {
             
             Component tooltip = Component.literal(tooltipText)
                     .withStyle(s -> s.withColor(isSelected ? ICO_SAVE : 0xFFFFFFFF));
-            graphics.setTooltipForNextFrame(tooltip, mouseX, mouseY);
+            RenderUtil.drawTooltip(graphics, tooltip, mouseX, mouseY);
         }
 
         // Scrollbar — thin, matches ConfigListWidget's track/thumb style
@@ -446,12 +455,75 @@ public class ItemSelectPopup extends Screen {
         g.fill(x, y, x + 1, y + 1, c);
     }
 
+    //? if >=1.21.9 {
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         if (super.mouseClicked(event, doubleClick)) return true;
+        return handleGridClick(event.x(), event.y());
+    }
 
-        double mx = event.x(), my = event.y();
+    @Override
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingScrollbar) {
+            updateScrollFromMouseY(event.y());
+            return true;
+        }
+        return super.mouseDragged(event, dragX, dragY);
+    }
 
+    @Override
+    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        if (draggingScrollbar) {
+            draggingScrollbar = false;
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (event.isEscape()) {
+            onDiscard();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+    //?} else {
+    /*@Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        return handleGridClick(mouseX, mouseY);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (draggingScrollbar) {
+            updateScrollFromMouseY(mouseY);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (draggingScrollbar) {
+            draggingScrollbar = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 256) {
+            onDiscard();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+    *///?}
+
+    private boolean handleGridClick(double mx, double my) {
         // Scrollbar click/grab
         if (totalContentHeight > gridViewHeight) {
             int scrollX = gridEndX - 4;
@@ -500,30 +572,13 @@ public class ItemSelectPopup extends Screen {
         return false;
     }
 
-    @Override
-    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
-        if (draggingScrollbar) {
-            updateScrollFromMouseY(event.y());
-            return true;
-        }
-        return super.mouseDragged(event, dragX, dragY);
-    }
-
-    @Override
-    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-        if (draggingScrollbar) {
-            draggingScrollbar = false;
-            return true;
-        }
-        return super.mouseReleased(event);
-    }
-
     private void updateScrollFromMouseY(double my) {
         double pct = (my - gridTop) / (double) gridViewHeight;
         int maxScroll = Math.max(0, totalContentHeight - gridViewHeight);
         this.scrollAmount = Math.max(0, Math.min(pct * maxScroll, maxScroll));
     }
 
+    //? if >=1.20.2 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (totalContentHeight > gridViewHeight) {
@@ -533,15 +588,17 @@ public class ItemSelectPopup extends Screen {
         }
         return false;
     }
-
-    @Override
-    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        if (event.isEscape()) {
-            onDiscard();
+    //?} else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+        if (totalContentHeight > gridViewHeight) {
+            int maxScroll = Math.max(0, totalContentHeight - gridViewHeight);
+            this.scrollAmount = Math.max(0, Math.min(scrollAmount - scrollY * 20, maxScroll));
             return true;
         }
-        return super.keyPressed(event);
+        return false;
     }
+    *///?}
 
     private void onDone() {
         // Save selection to config option
@@ -551,14 +608,14 @@ public class ItemSelectPopup extends Screen {
             option.value = String.join(",", selectedIds);
         }
         if (onClosed != null) onClosed.run();
-        if (this.minecraft != null) this.minecraft.gui.setScreen(parent);
+        if (this.minecraft != null) ClientCompat.setScreen(parent);
     }
 
     private void onDiscard() {
         // Revert to original value
         option.value = originalValue;
         if (onClosed != null) onClosed.run();
-        if (this.minecraft != null) this.minecraft.gui.setScreen(parent);
+        if (this.minecraft != null) ClientCompat.setScreen(parent);
     }
 
     @Override
