@@ -424,7 +424,14 @@ public class ConfigListWidget extends AbstractWidget {
     // ── Render ───────────────────────────────────────────────────────────────
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    //? if >=26.4 {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+    //?} else {
+    /*public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    *///?}
         Minecraft mc = Minecraft.getInstance();
         if (this.currentMod == null) {
             RenderUtil.drawScaledText(graphics, "Select a mod from the left sidebar.",
@@ -530,7 +537,11 @@ public class ConfigListWidget extends AbstractWidget {
                 // Draw the input widget
                 if (row.widget != null) {
                     row.widget.setY(rowScreenY + (row.height - row.widget.getHeight()) / 2);
-                    row.widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                    //? if >=26.4 {
+                    row.widget.extractRenderState(graphics);
+                    //?} else {
+                    /*row.widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                    *///?}
                 }
             }
         }

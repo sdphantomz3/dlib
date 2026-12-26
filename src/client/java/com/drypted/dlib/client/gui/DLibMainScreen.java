@@ -104,8 +104,16 @@ public class DLibMainScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    //? if >=26.4 {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+    //?} else {
+    /*public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    *///?}
+        //? if >=26.4 {
+        super.extractRenderState(graphics);
+        //?} else {
+        /*super.extractRenderState(graphics, mouseX, mouseY, delta);
+        *///?}
         int leftPanelWidth = 140;
         // Vertical divider between the two panels
         graphics.fill(leftPanelWidth, 0, leftPanelWidth + 1, this.height, 0xFF555555);

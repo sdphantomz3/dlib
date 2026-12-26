@@ -1,8 +1,10 @@
 package com.drypted.dlib.client.mixin;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -66,21 +68,42 @@ public class PauseScreenMixin extends Screen {
         // Add the button as a widget
         this.addRenderableWidget(configButton);
 
-        // Add the label as a Renderable – no widget overhead
-        this.addRenderableOnly((GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) -> {
-            // If GuiGraphicsExtractor is a wrapper, adapt accordingly.
-            // For example, if it's a subclass, you might cast:
-            GuiGraphicsExtractor extractor = (GuiGraphicsExtractor) guiGraphics;
-            RenderUtil.drawScaledText(
-                extractor,
-                labelText,
-                scale,
-                textX,
-                textY,
-                color,
-                alpha,
-                shadow
-            );
-        });
+        // Add the label as a lightweight widget
+        this.addRenderableWidget(new LabelWidget(textX, textY, textWidth, labelText, scale, color, alpha, shadow));
+    }
+
+    private static final class LabelWidget extends AbstractWidget {
+        private final String text;
+        private final float scale;
+        private final int color;
+        private final float alpha;
+        private final boolean shadow;
+
+        private LabelWidget(int x, int y, int width, String text, float scale, int color, float alpha, boolean shadow) {
+            super(x, y, Math.max(1, width), 9, Component.empty());
+            this.text = text;
+            this.scale = scale;
+            this.color = color;
+            this.alpha = alpha;
+            this.shadow = shadow;
+        }
+
+        @Override
+        //? if >=26.4 {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        //?} else {
+        /*protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        *///?}
+            RenderUtil.drawScaledText(graphics, text, scale, getX(), getY(), color, alpha, shadow);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
+        }
+
+        @Override
+        public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+            return false;
+        }
     }
 }

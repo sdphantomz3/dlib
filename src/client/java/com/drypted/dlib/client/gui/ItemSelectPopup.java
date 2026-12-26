@@ -11,7 +11,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -170,7 +169,7 @@ public class ItemSelectPopup extends Screen {
         gridStartX = searchX;
         gridEndX = searchX + searchW;
         int usableGridW = gridEndX - gridStartX;
-        itemsPerRow = Mth.clamp(usableGridW / ITEM_TARGET_CELL_W, MIN_COLS, MAX_COLS);
+        itemsPerRow = Math.max(MIN_COLS, Math.min(MAX_COLS, usableGridW / ITEM_TARGET_CELL_W));
         cellW = usableGridW / (float) itemsPerRow;
 
         // Search field - plain vanilla EditBox
@@ -265,7 +264,13 @@ public class ItemSelectPopup extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    //? if >=26.4 {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+    //?} else {
+    /*public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    *///?}
         // 1. Draw backdrop and panel FIRST (behind everything)
         drawBackdropAndPanel(graphics);
 
@@ -273,7 +278,11 @@ public class ItemSelectPopup extends Screen {
         drawGridContent(graphics, mouseX, mouseY);
 
         // 3. Draw the widgets (buttons, search field) ON TOP
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        //? if >=26.4 {
+        super.extractRenderState(graphics);
+        //?} else {
+        /*super.extractRenderState(graphics, mouseX, mouseY, delta);
+        *///?}
 
         // 4. Draw icon overlays on top of buttons
         drawIconOverlays(graphics);

@@ -122,7 +122,16 @@ public class ModListWidget extends AbstractWidget {
     // ── Render ───────────────────────────────────────────────────────────────
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
+    //? if >=26.4 {
+    public void extractWidgetRenderState(GuiGraphicsExtractor g) {
+    //?} else {
+    /*public void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
+    *///?}
+        //? if >=26.4 {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float pt = g.partialTicks();
+        //?}
         drawModList(g, mx, my);
         drawActionBar(g, mx, my, pt);
     }
@@ -180,7 +189,7 @@ public class ModListWidget extends AbstractWidget {
         saveButton.setWidth(bW);
         saveButton.setHeight(BTN_H);
         saveButton.active = active;
-        saveButton.extractRenderState(g, mx, my, pt);
+        renderWidget(g, saveButton, mx, my, pt);
         // Draw icon on top
         drawIconSave(g, x1 + bW / 2, bY + BTN_H / 2, active ? ICO_SAVE : ICO_DIS);
 
@@ -191,7 +200,7 @@ public class ModListWidget extends AbstractWidget {
         resetButton.setWidth(bW);
         resetButton.setHeight(BTN_H);
         resetButton.active = active;
-        resetButton.extractRenderState(g, mx, my, pt);
+        renderWidget(g, resetButton, mx, my, pt);
         drawIconReset(g, x2 + bW / 2, bY + BTN_H / 2, active ? ICO_RESET : ICO_DIS);
 
         // ── Discard button ──
@@ -201,8 +210,16 @@ public class ModListWidget extends AbstractWidget {
         discardButton.setWidth(bW);
         discardButton.setHeight(BTN_H);
         discardButton.active = active;
-        discardButton.extractRenderState(g, mx, my, pt);
+        renderWidget(g, discardButton, mx, my, pt);
         drawIconDiscard(g, x3 + bW / 2, bY + BTN_H / 2, active ? ICO_DISCARD : ICO_DIS);
+    }
+
+    private static void renderWidget(GuiGraphicsExtractor g, AbstractWidget widget, int mx, int my, float pt) {
+        //? if >=26.4 {
+        widget.extractRenderState(g);
+        //?} else {
+        /*widget.extractRenderState(g, mx, my, pt);
+        *///?}
     }
 
     // ── Pixel-art icons (restored from original) ─────────────────────────────

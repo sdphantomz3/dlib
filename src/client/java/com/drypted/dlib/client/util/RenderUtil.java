@@ -1,9 +1,16 @@
 package com.drypted.dlib.client.util;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+//? if >=26.4 {
+import net.minecraft.client.gui.GuiPipeline;
+//?} else if >=26.3 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
+*///?} else {
+/*import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
+*///?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
@@ -17,12 +24,12 @@ public class RenderUtil {
         int gChan = (colorInt >> 8) & 0xFF;
         int b = colorInt & 0xFF;
         int a = (int) (((colorInt >> 24) & 0xFF) * alpha);
-        
+
         // Default to maximum alpha base if none is embedded inside the hex color
         if (((colorInt >> 24) & 0xFF) == 0) {
             a = (int) (255 * alpha);
         }
-        
+
         int finalColor = (a << 24) | (r << 16) | (gChan << 8) | b;
 
         g.pose().pushMatrix();
@@ -32,34 +39,29 @@ public class RenderUtil {
         g.pose().popMatrix();
     }
 
+    //? if >=26.4 {
     /**
      * Draws a sprite from the texture atlas using the default GUI render pipeline.
-     *
-     * @param g      GuiGraphicsExtractor context
-     * @param sprite Identifier of the sprite
-     * @param x      X position
-     * @param y      Y position
-     * @param width  Width in pixels
-     * @param height Height in pixels
      */
     public static void drawSprite(GuiGraphicsExtractor g, Identifier sprite, int x, int y, int width, int height) {
-        drawSprite(g, RenderPipelines.GUI, sprite, x, y, width, height);
+        drawSprite(g, GuiPipeline.DEFAULT, sprite, x, y, width, height);
     }
 
     /**
-     * Draws a sprite from the texture atlas with a specified render pipeline.
-     *
-     * @param g        GuiGraphicsExtractor context
-     * @param pipeline RenderPipeline to use (e.g. RenderPipelines.GUI)
-     * @param sprite   Identifier of the sprite
-     * @param x        X position
-     * @param y        Y position
-     * @param width    Width in pixels
-     * @param height   Height in pixels
+     * Draws a sprite from the texture atlas with a specified GUI pipeline.
      */
+    public static void drawSprite(GuiGraphicsExtractor g, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height) {
+        g.blitSprite(pipeline, sprite, x, y, width, height);
+    }
+    //?} else {
+    /*public static void drawSprite(GuiGraphicsExtractor g, Identifier sprite, int x, int y, int width, int height) {
+        drawSprite(g, RenderPipelines.GUI, sprite, x, y, width, height);
+    }
+
     public static void drawSprite(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height) {
         g.blitSprite(pipeline, sprite, x, y, width, height);
     }
+    *///?}
 
     /**
      * Draws an item icon using the full 3D item model rendering.
